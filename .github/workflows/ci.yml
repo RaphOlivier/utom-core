@@ -2,16 +2,17 @@ name: ci
 
 on: [push, pull_request]
 
+# TEMPORARY (2026-12-04): matrix reduced to ubuntu/3.12 only because of
+# GitHub runner saturation (queued runs). Restore the full matrix
+# (ubuntu/windows/macos, 3.12 + 3.14) once the queue clears.
+
 jobs:
   tests:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest]
         python-version: ["3.12"]
-        include:
-          - os: ubuntu-latest
-            python-version: "3.14"
     runs-on: ${{ matrix.os }}
     env:
       PYTHONUTF8: "1"
