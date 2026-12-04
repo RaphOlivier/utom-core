@@ -41,6 +41,13 @@ specification and nothing here claims normative compliance.**
   **Dimension data comes from a non-official source: verify against the
   published standard before machining.** Includes 6 acceptance tests
   (covering all 15 sizes).
+- `utom_family_iso4762.py` — second family, same pattern: ISO 4762 /
+  DIN 912 socket head cap screws, M3–M30 (12 sizes; the standard defines no
+  M18/M22/M27). The hex socket is modeled by subtracting a hex prism from
+  the cylindrical head at the tabulated minimum key engagement (simplified;
+  real sockets are deeper). Threads not modeled in v0.1. **Dimension data
+  from a non-official source: verify before machining.** Includes 6
+  acceptance tests (covering all 12 sizes).
 
 ## Usage
 
@@ -49,6 +56,7 @@ Run the acceptance tests (plain commands, no dependencies):
     python3 utom_core.py             # expected: 8 PASS lines
     python3 utom_geometry.py         # expected: 18 PASS lines
     python3 utom_family_iso4017.py   # expected: 6 PASS lines
+    python3 utom_family_iso4762.py   # expected: 6 PASS lines
 
 Optional real-geometry backend:
 
