@@ -36,6 +36,13 @@ jobs:
         if: failure()
         shell: bash
         run: grep -aE "FAIL|Traceback|Error|line [0-9]+|\^" family.log | tail -8 | sed 's/^/::error::/' || true
+      - name: Family ISO 4762 acceptance tests
+        shell: bash
+        run: python utom_family_iso4762.py 2>&1 | tee family4762.log; exit ${PIPESTATUS[0]}
+      - name: Annotate family 4762 failures
+        if: failure()
+        shell: bash
+        run: grep -aE "FAIL|Traceback|Error|line [0-9]+|\^" family4762.log | tail -8 | sed 's/^/::error::/' || true
 
   backend:
     runs-on: ubuntu-latest
