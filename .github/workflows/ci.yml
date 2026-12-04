@@ -23,24 +23,12 @@ jobs:
       - name: Core acceptance tests
         run: python utom_core.py
       - name: Geometry acceptance tests
-        run: python utom_geometry.py
-
-  diag:
-    runs-on: ubuntu-latest
-    env:
-      PYTHONUTF8: "1"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-      - name: Geometry acceptance tests (diagnostic)
-        run: |
-          set -o pipefail
-          python utom_geometry.py 2>&1 | tee geo.log
-      - name: Annotate failures
+        shell: bash
+        run: python utom_geometry.py 2>&1 | tee geo.log; exit ${PIPESTATUS[0]}
+      - name: Annotate geometry failures
         if: failure()
-        run: grep -E "FAIL|Error|Traceback|File \"|RÉSULTAT" geo.log | head -30 | sed 's/^/::error::/' || true
+        shell: bash
+        run: grep -aE "FAIL|Traceback|Error|line [0-9]+|\^" geo.log | tail -8 | sed 's/^/::error::/' || true
 
   backend:
     runs-on: ubuntu-latest
@@ -58,4 +46,9 @@ jobs:
       - name: Install build123d
         run: pip install build123d
       - name: build123d backend acceptance tests
-        run: python utom_build123d.py
+        shell: bash
+        run: python utom_build123d.py 2>&1 | tee backend.log; exit ${PIPESTATUS[0]}
+      - name: Annotate backend failures
+        if: failure()
+        shell: bash
+        run: grep -aE "FAIL|Traceback|Error|line [0-9]+|\^" backend.log | tail -8 | sed 's/^/::error::/' || true
