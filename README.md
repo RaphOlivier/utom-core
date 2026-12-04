@@ -33,18 +33,27 @@ specification and nothing here claims normative compliance.**
   golden tests (exact volumes, bounding boxes, exact topology of the
   primitives) and the M8x30 screw demonstrator (ISO 4017).
   Includes 18 acceptance tests; requires `pip install build123d`.
+- `utom_family_iso4017.py` — first "family": a standard dimension table
+  (ISO 4017 hexagon head screws, M3–M30, with its open-data source), a
+  recipe generator, and acceptance tests **auto-generated for every size**
+  (analytic volumes, propagation, parameter rules). Threads are not modeled
+  in v0.1 (nominal shank); end chamfer (ISO 4753) pending its table.
+  **Dimension data comes from a non-official source: verify against the
+  published standard before machining.** Includes 6 acceptance tests
+  (covering all 15 sizes).
 
 ## Usage
 
 Run the acceptance tests (plain commands, no dependencies):
 
-    python3 utom_core.py        # expected: 8 PASS lines
-    python3 utom_geometry.py    # expected: 18 PASS lines
+    python3 utom_core.py             # expected: 8 PASS lines
+    python3 utom_geometry.py         # expected: 18 PASS lines
+    python3 utom_family_iso4017.py   # expected: 6 PASS lines
 
 Optional real-geometry backend:
 
     pip install build123d
-    python3 utom_build123d.py   # expected: 18 PASS lines
+    python3 utom_build123d.py        # expected: 18 PASS lines
 
 ## Design rules
 
