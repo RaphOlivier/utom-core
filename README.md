@@ -28,8 +28,10 @@ specification and nothing here claims normative compliance.**
   (soft dependency: core and geometry never import it). Planar datums work in
   any orientation: chamfer/fillet select the edges lying in the target plane
   and drill penetrates along the opposite of the plane normal; `datumPlane`
-  accepts an arbitrary origin and normal. Analytic golden tests (exact
-  volumes, bounding boxes) and the M8x30 screw demonstrator (ISO 4017).
+  accepts an arbitrary origin and normal. Every result carries topological
+  metrics (face, edge and vertex counts) used by the golden tests. Analytic
+  golden tests (exact volumes, bounding boxes, exact topology of the
+  primitives) and the M8x30 screw demonstrator (ISO 4017).
   Includes 18 acceptance tests; requires `pip install build123d`.
 
 ## Usage

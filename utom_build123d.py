@@ -15,7 +15,8 @@ derrière le contrat backend (§5.1) : execute/capabilities/version, repères
 nommés (descripteurs position/normale), sélection d'arêtes par repère plan
 d'orientation quelconque (chamfer/fillet/drill), forage le long de la normale
 du plan cible, plans de référence orientés (datumPlane), repère externe via
-datumNode, démonstrateur vis M8×30 (ISO 4017).
+datumNode, métriques topologiques des résultats, démonstrateur vis M8×30
+(ISO 4017).
 
 Conventions géométriques v0.1 :
   - primitives posées sur Z=0, centrées en X/Y ;
@@ -125,6 +126,15 @@ def _edges_in_plane(shape, origin, normal):
     return out
 
 
+def _topo_metrics(g):
+    """Métriques topologiques d'une forme : nombres de faces, d'arêtes et de
+    sommets. Les repères sans géométrie (datumPlane) renvoient des zéros."""
+    if g is None:
+        return {"faces": 0, "edges": 0, "vertices": 0}
+    return {"faces": len(g.faces()), "edges": len(g.edges()),
+            "vertices": len(g.vertices())}
+
+
 class Build123dBackend:
     """Backend réel build123d pour le lot 1 d'UTOM Geometry v0.1."""
 
@@ -140,8 +150,14 @@ class Build123dBackend:
                 "patternLinear", "transform", "datumPlane"]
 
     def execute(self, op, params, inputs, target):
+        """Exécute une opération du lot 1 et enrichit le résultat des
+        métriques topologiques (faces, arêtes, sommets)."""
         self.calls.append(op)
+        res = self._execute_impl(op, params, inputs, target)
+        res["metrics"] = _topo_metrics(res.get("geometry"))
+        return res
 
+    def _execute_impl(self, op, params, inputs, target):
         if op == "box":
             w, d, h = params["width"], params["depth"], params["height"]
             g = Box(w, d, h, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -282,6 +298,8 @@ def run_tests() -> int:
         expect_close(bb.min.Z, 0.0, 1e-6, "bbox zmin")
         expect_close(bb.max.Z, 5.0, 1e-6, "bbox zmax")
         expect_close(r["datums"]["right"]["origin"][2], 2.5, 1e-9, "repère right centré")
+        assert r["metrics"] == {"faces": 6, "edges": 12, "vertices": 8}, \
+            f"métriques box fausses : {r['metrics']}"
 
     def t_cylinder():
         b = Build123dBackend()
@@ -291,6 +309,7 @@ def run_tests() -> int:
         expect_close(bb.size.X, 8.0, 1e-6, "bbox X")
         expect_close(bb.max.Z, 10.0, 1e-6, "bbox zmax")
         expect_close(r["datums"]["top"]["origin"][2], 10.0, 1e-9, "repère top")
+        assert r["metrics"]["faces"] == 3, f"métriques cylindre fausses : {r['metrics']}"
 
     def t_hexprism():
         b = Build123dBackend()
@@ -302,6 +321,8 @@ def run_tests() -> int:
         expect_close(max(bb.size.X, bb.size.Y), across_corners, 1e-4, "entre pointes")
         expect_close(min(bb.size.X, bb.size.Y), 13.0, 1e-4, "entre flats")
         expect_close(bb.max.Z, 5.3, 1e-6, "bbox zmax")
+        assert r["metrics"] == {"faces": 8, "edges": 18, "vertices": 12}, \
+            f"métriques hexPrism fausses : {r['metrics']}"
 
     def t_profiles():
         b = Build123dBackend()
@@ -367,6 +388,8 @@ def run_tests() -> int:
         expect_close(side["volume"], top["volume"], 1e-4,
                      "chanfrein latéral = chanfrein supérieur (symétrie du cube)")
         assert side["volume"] < 1000.0, "le chanfrein doit retirer de la matière"
+        assert side["metrics"] == top["metrics"], \
+            "métriques identiques par symétrie du cube"
 
     def t_fillet_side():
         b = Build123dBackend()
@@ -381,6 +404,8 @@ def run_tests() -> int:
         expect_close(side["volume"], top["volume"], 1e-4,
                      "congé latéral = congé supérieur (symétrie du cube)")
         assert side["volume"] < 1000.0, "le congé doit retirer de la matière"
+        assert side["metrics"] == top["metrics"], \
+            "métriques identiques par symétrie du cube"
 
     def t_drill_side():
         b = Build123dBackend()
@@ -392,6 +417,8 @@ def run_tests() -> int:
         bb = r["geometry"].bounding_box()
         expect_close(bb.size.X, 10.0, 1e-6, "bbox X inchangée")
         expect_close(bb.size.Z, 10.0, 1e-6, "bbox Z inchangée")
+        assert r["metrics"]["faces"] > 6, \
+            f"le perçage doit ajouter des faces : {r['metrics']}"
 
     def _radial_hole_recipe():
         one = {"k": "qty", "value": 1, "unit": QUDT + "One"}
@@ -431,6 +458,8 @@ def run_tests() -> int:
                       {"count": 3, "spacing": 10.0, "direction": "x"}, [box], None)
         expect_close(r["volume"], 375.0, 1e-6, "volume motif")
         expect_close(r["geometry"].bounding_box().size.X, 25.0, 1e-6, "étendue motif")
+        assert r["metrics"] == {"faces": 18, "edges": 36, "vertices": 24}, \
+            f"métriques motif fausses : {r['metrics']}"
 
     def t_transform():
         b = Build123dBackend()
@@ -441,12 +470,15 @@ def run_tests() -> int:
         expect_close(bb.min.Z, 10.0, 1e-6, "translation zmin")
         expect_close(bb.max.Z, 15.0, 1e-6, "translation zmax")
         expect_close(r["datums"]["top"]["origin"][2], 15.0, 1e-9, "repère translaté")
+        assert r["metrics"] == box["metrics"], "translation : métriques inchangées"
 
     def t_datum_plane():
         b = Build123dBackend()
         r = b.execute("datumPlane", {"offset": 2.5}, [], None)
         expect_close(r["datums"]["plane"]["origin"][2], 2.5, 1e-9, "plan décalé")
         assert r["datums"]["plane"]["normal"] == [0.0, 0.0, 1.0], "normale par défaut"
+        assert r["metrics"] == {"faces": 0, "edges": 0, "vertices": 0}, \
+            "un repère sans géométrie a des métriques nulles"
 
     def t_datum_plane_oriented():
         b = Build123dBackend()
@@ -502,19 +534,23 @@ def run_tests() -> int:
         assert res["datums"]["axis"] == "shaft.axis", "repère exposé faux"
         axis = res["results"]["shaft"]["datums"]["axis"]
         assert axis["direction"] == [0.0, 0.0, 1.0], "direction d'axe fausse"
+        assert set(res["solid"]["metrics"]) == {"faces", "edges", "vertices"}, \
+            "métriques topologiques absentes du résultat final"
 
     def t_determinism():
-        vols = []
+        vols, mets = [], []
         for _ in range(2):
             res = execute_recipe(_screw_recipe(),
                                  {"nominalLength": {"value": 30, "unit": QUDT + "MilliM"}},
                                  Build123dBackend())
             vols.append(res["solid"]["volume"])
+            mets.append(res["solid"]["metrics"])
         assert abs(vols[0] - vols[1]) < 1e-9, f"exécution non déterministe : {vols}"
+        assert mets[0] == mets[1], f"topologie non déterministe : {mets}"
 
-    run("box : volume et boîte englobante", t_box)
-    run("cylinder : volume, bbox, repères", t_cylinder)
-    run("hexPrism : volume analytique et entre-pointes", t_hexprism)
+    run("box : volume, boîte englobante, métriques", t_box)
+    run("cylinder : volume, bbox, repères, métriques", t_cylinder)
+    run("hexPrism : volume analytique et topologie exacte", t_hexprism)
     run("circle2d / polygon2d / extrude", t_profiles)
     run("union / subtract / intersect", t_booleans)
     run("chamfer : volume du cône exact", t_chamfer)
@@ -524,7 +560,7 @@ def run_tests() -> int:
     run("fillet : plan vertical (symétrie du cube)", t_fillet_side)
     run("drill : perçage en face latérale", t_drill_side)
     run("drill : perçage radial d'un cylindre via datumNode", t_drill_radial)
-    run("patternLinear : motif et étendue", t_pattern)
+    run("patternLinear : motif, étendue et métriques", t_pattern)
     run("transform : translation et repères", t_transform)
     run("datumPlane : plan décalé", t_datum_plane)
     run("datumPlane : plan orienté", t_datum_plane_oriented)
