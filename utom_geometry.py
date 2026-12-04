@@ -359,17 +359,19 @@ def _exec_node(n, env, results, backend):
         _req(tres is not None, "UTOM-GEO-002", f"{ctx} : cible non calculée : {tnode!r}")
         dnode = n["target"].get("datumNode")
         if dnode:
+            # repère externe : le nom du repère est résolu par le backend dans
+            # le résultat du nœud porteur (datumResult), pas par l'interpréteur.
             dres = results.get(dnode)
             _req(dres is not None, "UTOM-GEO-002",
                  f"{ctx} : porteur de repère non calculé : {dnode!r}")
             _req(isinstance(tdatum, str) and tdatum in dres["datums"], "UTOM-GEO-003",
                  f"{ctx} : repère inexistant : {dnode}.{tdatum!r}")
-            desc = dres["datums"][tdatum]
+            target = {"node": tnode, "datum": tdatum, "result": tres,
+                      "datumResult": dres}
         else:
             _req(isinstance(tdatum, str) and tdatum in tres["datums"], "UTOM-GEO-003",
                  f"{ctx} : repère inexistant : {tnode}.{tdatum!r}")
-            desc = tres["datums"][tdatum]
-        target = {"node": tnode, "datum": tdatum, "result": tres, "datumDesc": desc}
+            target = {"node": tnode, "datum": tdatum, "result": tres}
     _req(n["op"] in backend.capabilities(), "UTOM-GEO-013",
          f"{ctx} : opération non prise en charge par le backend")
     return backend.execute(n["op"], params, inputs, target)

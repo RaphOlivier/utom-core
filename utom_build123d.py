@@ -96,6 +96,17 @@ def _unit(v):
     return (v[0] / n, v[1] / n, v[2] / n)
 
 
+def _target_datum(target):
+    """Résout le descripteur du repère cible : soit dans le résultat porteur
+    externe (datumNode), soit dans le résultat de la cible elle-même."""
+    td = target["result"]
+    dsrc = target.get("datumResult") or td
+    datum = dsrc["datums"][target["datum"]]
+    if datum["kind"] != "plane":
+        _unsupported("le repère cible doit être un plan")
+    return datum
+
+
 def _edges_in_plane(shape, origin, normal):
     """Arêtes entièrement portées par le plan (origin, normal), quelle que
     soit l'orientation du repère cible."""
@@ -188,9 +199,7 @@ class Build123dBackend:
 
         if op in ("chamfer", "fillet"):
             td = target["result"]
-            datum = target.get("datumDesc") or td["datums"][target["datum"]]
-            if datum["kind"] != "plane":
-                _unsupported(f"{op} : le repère cible doit être un plan")
+            datum = _target_datum(target)
             edges = _edges_in_plane(td["geometry"], datum["origin"], datum["normal"])
             g = chamfer(edges, params["size"]) if op == "chamfer" \
                 else fillet(edges, params["size"])
@@ -198,9 +207,7 @@ class Build123dBackend:
 
         if op == "drill":
             td = target["result"]
-            datum = target.get("datumDesc") or td["datums"][target["datum"]]
-            if datum["kind"] != "plane":
-                _unsupported("drill : le repère cible doit être un plan")
+            datum = _target_datum(target)
             o, n = datum["origin"], _unit(datum["normal"])
             d = (-n[0], -n[1], -n[2])  # pénètre à l'opposé de la normale
             r, depth = params["diameter"] / 2.0, params["depth"]
