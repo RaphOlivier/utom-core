@@ -257,8 +257,9 @@ class Build123dBackend:
             w, a = params["width"], params["armFlat"]
             b, t = params["armWall"], params["thickness"]
             r = params["radius"]
-            _req(min(w, a, b, t, r) > 0, "UTOM-GEO-004",
-                 "bend : dimensions strictement positives requises")
+            if min(w, a, b, t, r) <= 0:
+                raise UtomError("UTOM-GEO-004",
+                                "bend : dimensions strictement positives requises")
             flat = Box(a, w, t, align=(Align.MIN, Align.MIN, Align.MIN))
             corner = Pos(a, 0, 0) * Box(r + t, w, t + r,
                                         align=(Align.MIN, Align.MIN, Align.MIN))
