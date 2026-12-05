@@ -22,7 +22,7 @@ specification and nothing here claims normative compliance.**
   expression trees (no eval), deterministic topological execution, change
   propagation (only affected nodes recompute), named datums instead of
   face/edge indices, including externally declared datums targeted through
-  `datumNode`, mock backend with analytical metrics. Includes 18 acceptance
+  `datumNode`, mock backend with analytical metrics. Includes 19 acceptance
   tests.
 - `utom_build123d.py` — real build123d backend for the Geometry lot 1 catalog
   (soft dependency: core and geometry never import it). Planar datums work in
@@ -32,7 +32,7 @@ specification and nothing here claims normative compliance.**
   metrics (face, edge and vertex counts) used by the golden tests. Analytic
   golden tests (exact volumes, bounding boxes, exact topology of the
   primitives) and the M8x30 screw demonstrator (ISO 4017).
-  Includes 18 acceptance tests; requires `pip install build123d`.
+  Includes 19 acceptance tests; requires `pip install build123d`.
 - `utom_family_iso4017.py` — first "family": a standard dimension table
   (ISO 4017 hexagon head screws, M3–M30, with its open-data source), a
   recipe generator, and acceptance tests **auto-generated for every size**
@@ -54,14 +54,14 @@ specification and nothing here claims normative compliance.**
 Run the acceptance tests (plain commands, no dependencies):
 
     python3 utom_core.py             # expected: 8 PASS lines
-    python3 utom_geometry.py         # expected: 18 PASS lines
+    python3 utom_geometry.py         # expected: 19 PASS lines
     python3 utom_family_iso4017.py   # expected: 6 PASS lines
     python3 utom_family_iso4762.py   # expected: 6 PASS lines
 
 Optional real-geometry backend:
 
     pip install build123d
-    python3 utom_build123d.py        # expected: 18 PASS lines
+    python3 utom_build123d.py        # expected: 19 PASS lines
 
 ## Design rules
 

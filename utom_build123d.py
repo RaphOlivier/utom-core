@@ -147,7 +147,7 @@ class Build123dBackend:
     def capabilities(self):
         return ["box", "cylinder", "hexPrism", "circle2d", "polygon2d", "extrude",
                 "union", "subtract", "intersect", "chamfer", "fillet", "drill",
-                "patternLinear", "transform", "datumPlane"]
+                "bend", "patternLinear", "transform", "datumPlane"]
 
     def execute(self, op, params, inputs, target):
         """Exécute une opération du lot 1 et enrichit le résultat des
@@ -252,6 +252,29 @@ class Build123dBackend:
             datums = {k: _shift_datum(v, tx, ty, tz)
                       for k, v in inputs[0]["datums"].items()}
             return {"geometry": g, "volume": g.volume, "datums": datums}
+
+        if op == "bend":
+            w, a = params["width"], params["armFlat"]
+            b, t = params["armWall"], params["thickness"]
+            r = params["radius"]
+            _req(min(w, a, b, t, r) > 0, "UTOM-GEO-004",
+                 "bend : dimensions strictement positives requises")
+            flat = Box(a, w, t, align=(Align.MIN, Align.MIN, Align.MIN))
+            corner = Pos(a, 0, 0) * Box(r + t, w, t + r,
+                                        align=(Align.MIN, Align.MIN, Align.MIN))
+            cy = Plane((a, 0, t + r), z_dir=(0, 1, 0))
+            outer = cy * Cylinder(radius=r + t, height=w,
+                                  align=(Align.CENTER, Align.CENTER, Align.MIN))
+            inner = cy * Cylinder(radius=r, height=w,
+                                  align=(Align.CENTER, Align.CENTER, Align.MIN))
+            zone = (corner & outer) - inner
+            wall = Pos(a + r, 0, t + r) * Box(t, w, b,
+                                              align=(Align.MIN, Align.MIN, Align.MIN))
+            g = flat + zone + wall
+            return {"geometry": g, "volume": g.volume, "datums": {
+                "flat": _plane((0, 0, t), (0, 0, 1)),
+                "wall": _plane((a + r + t, 0, t + r), (1, 0, 0)),
+            }}
 
         if op == "datumPlane":
             off = params.get("offset", 0.0)
@@ -451,6 +474,17 @@ def run_tests() -> int:
         expect_close(bb.size.X, 20.0, 1e-6, "bbox X roue")
         expect_close(bb.size.Z, 10.0, 1e-6, "bbox Z roue")
 
+    def t_bend():
+        b = Build123dBackend()
+        r = b.execute("bend", {"width": 20.0, "armFlat": 40.0, "armWall": 40.0,
+                               "thickness": 2.0, "radius": 2.0}, [], None)
+        expected = 20.0 * (2.0 * (40.0 + 40.0)
+                           + math.pi / 4.0 * (2.0 * 2.0 * 2.0 + 2.0 ** 2))
+        expect_close(r["volume"], expected, 1e-4, "volume équerre pliée")
+        bb = r["geometry"].bounding_box()
+        expect_close(bb.size.X, 40.0 + 2.0 + 2.0, 1e-6, "équerre bbox X")
+        expect_close(bb.max.Z, 2.0 + 2.0 + 40.0, 1e-6, "équerre bbox Z")
+
     def t_pattern():
         b = Build123dBackend()
         box = b.execute("box", {"width": 5.0, "depth": 5.0, "height": 5.0}, [], None)
@@ -560,6 +594,7 @@ def run_tests() -> int:
     run("fillet : plan vertical (symétrie du cube)", t_fillet_side)
     run("drill : perçage en face latérale", t_drill_side)
     run("drill : perçage radial d'un cylindre via datumNode", t_drill_radial)
+    run("bend : équerre à un pli", t_bend)
     run("patternLinear : motif, étendue et métriques", t_pattern)
     run("transform : translation et repères", t_transform)
     run("datumPlane : plan décalé", t_datum_plane)

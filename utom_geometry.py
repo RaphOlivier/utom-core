@@ -154,6 +154,12 @@ OPS = {
     "drill": {"params": {"diameter": "length", "depth": "length"},
               "required": ["diameter", "depth"], "inputs": 0, "target": True,
               "datums": "pass"},
+    "bend": {"params": {"width": "length", "armFlat": "length",
+                        "armWall": "length", "thickness": "length",
+                        "radius": "length"},
+             "required": ["width", "armFlat", "armWall", "thickness", "radius"],
+             "inputs": 0, "target": False,
+             "datums": ["flat", "wall"]},
     "patternLinear": {"params": {"count": "count", "spacing": "length",
                                  "direction": "text"},
                       "required": ["count", "spacing", "direction"], "inputs": 1,
@@ -497,6 +503,14 @@ class MockBackend:
                     "datums": ["instances"]}
         if op == "transform":
             return {"volume": inputs[0]["volume"], "datums": list(inputs[0]["datums"])}
+        if op == "bend":
+            w = params["width"]
+            a, b = params["armFlat"], params["armWall"]
+            t, r = params["thickness"], params["radius"]
+            _req(min(w, a, b, t, r) > 0, "UTOM-GEO-004",
+                 "bend : dimensions strictement positives requises")
+            vol = w * (t * (a + b) + math.pi / 4.0 * (2.0 * r * t + t * t))
+            return {"volume": vol, "datums": ["flat", "wall"]}
         if op == "datumPlane":
             return {"volume": 0.0, "datums": ["plane"]}
         raise UtomError("UTOM-GEO-013", f"opération non implémentée par le mock : {op!r}")
@@ -663,6 +677,16 @@ def run_tests() -> int:
         assert abs(r2["solid"]["volume"] - r1["solid"]["volume"]) > 1.0, \
             "le volume aurait dû changer"
 
+    def t_bend():
+        b = MockBackend()
+        r = b.execute("bend", {"width": 20.0, "armFlat": 40.0, "armWall": 40.0,
+                               "thickness": 2.0, "radius": 2.0}, [], None)
+        expected = 20.0 * (2.0 * (40.0 + 40.0)
+                           + math.pi / 4.0 * (2.0 * 2.0 * 2.0 + 2.0 ** 2))
+        assert abs(r["volume"] - expected) < 1e-9, \
+            f"volume pli attendu {expected}, obtenu {r['volume']}"
+        assert r["datums"] == ["flat", "wall"], "repères du pli faux"
+
     def t_datum_node():
         one = {"k": "qty", "value": 1, "unit": QUDT + "One"}
         zero = {"k": "qty", "value": 0, "unit": QUDT + "One"}
@@ -714,6 +738,7 @@ def run_tests() -> int:
     run("nombre nu rejeté", t_bare_number)
     run("unité inconnue rejetée", t_unknown_unit)
     run("cos(0°) = 1 sans dimension", t_trig)
+    run("bend : équerre à un pli (analytique)", t_bend)
     run("exécution vis M8×30", t_execution)
     run("propagation : recalcul ciblé", t_propagation)
     run("datumNode : cible avec repère externe", t_datum_node)
