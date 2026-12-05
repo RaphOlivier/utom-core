@@ -48,6 +48,13 @@ specification and nothing here claims normative compliance.**
   real sockets are deeper). Threads not modeled in v0.1. **Dimension data
   from a non-official source: verify before machining.** Includes 6
   acceptance tests (covering all 12 sizes).
+- `utom_family_bracket.py` — first sheet-metal family: a 90° corner bracket
+  bent from flat stock by the declarative `bend` op (analytic in the mock,
+  real solid in build123d), with two clearance holes per wing placed through
+  external `datumPlane` datums (`datumNode` targeting). Size table = typical
+  commercial de-facto sizes (30/40/50/60/80 wings): **no ISO standard covers
+  this hardware; verify dimensions against the supplier datasheet before
+  machining.** Includes 6 acceptance tests (covering all 5 sizes).
 
 ## Usage
 
@@ -57,6 +64,7 @@ Run the acceptance tests (plain commands, no dependencies):
     python3 utom_geometry.py         # expected: 19 PASS lines
     python3 utom_family_iso4017.py   # expected: 6 PASS lines
     python3 utom_family_iso4762.py   # expected: 6 PASS lines
+    python3 utom_family_bracket.py    # expected: 6 PASS lines
 
 Optional real-geometry backend:
 
